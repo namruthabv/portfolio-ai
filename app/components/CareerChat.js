@@ -1,27 +1,27 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 const starterQuestions = [
-  "What is Namrutha strongest engineering profile?",
+  "What is Namrutha's strongest engineering profile?",
   "Summarize her cloud and platform experience.",
   "What roles show leadership and ownership?",
   "Which projects are most relevant for healthcare?"
 ];
 
-export default function CareerChat() {
+const CHAT_TIMEOUT_MS = 35000;
+
+export default function CareerChat({ compact = false }) {
   const [messages, setMessages] = useState([
     {
       role: "assistant",
       content:
-        "Hi, I am Namrutha's digital twin for career questions. Ask about her experience, strengths, projects, technical skills, or role fit."
+        "Ask me about Namrutha's experience, strengths, projects, technical skills, or role fit."
     }
   ]);
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState("");
-
-  const canSend = useMemo(() => input.trim().length > 1 && !isSending, [input, isSending]);
 
   async function sendMessage(messageText) {
     const text = messageText.trim();
@@ -36,13 +36,16 @@ export default function CareerChat() {
     setIsSending(true);
 
     try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), CHAT_TIMEOUT_MS);
       const response = await fetch("/api/career-chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ messages: nextMessages })
-      });
+        body: JSON.stringify({ messages: nextMessages }),
+        signal: controller.signal
+      }).finally(() => clearTimeout(timeout));
 
       const data = await response.json();
 
@@ -52,7 +55,11 @@ export default function CareerChat() {
 
       setMessages((current) => [...current, { role: "assistant", content: data.reply }]);
     } catch (chatError) {
-      setError(chatError.message);
+      setError(
+        chatError.name === "AbortError"
+          ? "The AI request timed out. Please try again in a moment."
+          : chatError.message
+      );
       setMessages(messages);
     } finally {
       setIsSending(false);
@@ -61,19 +68,52 @@ export default function CareerChat() {
 
   function handleSubmit(event) {
     event.preventDefault();
-    sendMessage(input);
+    const formData = new FormData(event.currentTarget);
+    sendMessage(String(formData.get("question") || input));
   }
 
+  const promptButtons = (
+    <div className="quickPrompts" aria-label="Suggested questions">
+      {starterQuestions.map((question) => (
+        <button
+          disabled={isSending}
+          key={question}
+          onClick={() => sendMessage(question)}
+          type="button"
+        >
+          {question}
+        </button>
+      ))}
+    </div>
+  );
+
+  const chatForm = (
+    <form className="chatForm" onSubmit={handleSubmit}>
+      <input
+        aria-label="Ask a question about Namrutha's career"
+        name="question"
+        onChange={(event) => setInput(event.target.value)}
+        placeholder="Ask about experience or role fit..."
+        value={input}
+      />
+      <button disabled={isSending} type="submit">
+        Send
+      </button>
+    </form>
+  );
+
   return (
-    <section id="digital-twin" className="section chatSection">
-      <div className="chatIntro">
-        <p className="eyebrow">Digital twin</p>
-        <h2>Ask the AI version of my career story.</h2>
-        <p>
-          A focused OpenRouter-powered assistant that answers from my resume,
-          LinkedIn profile, and the career facts on this site.
-        </p>
-      </div>
+    <section id="digital-twin" className={compact ? "chatSection chatSectionCompact" : "section chatSection"}>
+      {!compact && (
+        <div className="chatIntro">
+          <p className="eyebrow">Digital twin</p>
+          <h2>Ask the AI version of my career story.</h2>
+          <p>
+            A focused OpenRouter-powered assistant that answers from my resume,
+            LinkedIn profile, and the career facts on this site.
+          </p>
+        </div>
+      )}
 
       <div className="chatShell">
         <div className="chatHeader">
@@ -84,18 +124,7 @@ export default function CareerChat() {
           <small>{isSending ? "Thinking" : "Ready"}</small>
         </div>
 
-        <div className="quickPrompts" aria-label="Suggested questions">
-          {starterQuestions.map((question) => (
-            <button
-              disabled={isSending}
-              key={question}
-              onClick={() => sendMessage(question)}
-              type="button"
-            >
-              {question}
-            </button>
-          ))}
-        </div>
+        {!compact && promptButtons}
 
         <div className="messageList" aria-live="polite">
           {messages.map((message, index) => (
@@ -114,17 +143,8 @@ export default function CareerChat() {
 
         {error && <p className="chatError">{error}</p>}
 
-        <form className="chatForm" onSubmit={handleSubmit}>
-          <input
-            aria-label="Ask a question about Namrutha's career"
-            onChange={(event) => setInput(event.target.value)}
-            placeholder="Ask about experience, impact, skills, or role fit..."
-            value={input}
-          />
-          <button disabled={!canSend} type="submit">
-            Send
-          </button>
-        </form>
+        {chatForm}
+        {compact && promptButtons}
       </div>
     </section>
   );

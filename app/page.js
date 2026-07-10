@@ -105,12 +105,11 @@ export default function Home() {
         <div className="heroGrid">
           <div className="heroCopy">
             <p className="eyebrow">Seattle-based senior software engineer</p>
-            <h1>Cloud architecture with production nerve.</h1>
+            <h1>Senior engineer for cloud, healthcare, and product systems.</h1>
             <p className="lede">
-              I build secure, observable, high-throughput platforms for healthcare,
-              fintech, enterprise SaaS, and cloud networking. My lane is the hard
-              middle: architecture, delivery, reliability, and the engineering
-              judgment to keep systems moving after launch.
+              I build secure backend platforms, cloud migrations, data pipelines,
+              and reliability systems across Oracle, AWS, Upstart, Highspot, and
+              enterprise healthcare environments.
             </p>
             <div className="heroActions" aria-label="Primary links">
               <a className="button primary" href="mailto:namruthabogimanev@gmail.com">
@@ -124,41 +123,7 @@ export default function Home() {
               </a>
             </div>
           </div>
-
-          <div className="architecturePanel" aria-label="Cloud platform architecture visual">
-            <div className="panelTop">
-              <span>Production Platform</span>
-              <small>Secure delivery map</small>
-            </div>
-            <div className="architectureMap">
-              <div className="mapLine horizontal" />
-              <div className="mapLine vertical" />
-              <div className="mapLine diagonalOne" />
-              <div className="mapLine diagonalTwo" />
-              <div className="archNode primaryNode">
-                <strong>Reliability</strong>
-                <span>MTTR &lt; 15m</span>
-              </div>
-              <div className="archNode nodeCloud">Cloud</div>
-              <div className="archNode nodeData">Data</div>
-              <div className="archNode nodeSecurity">Security</div>
-              <div className="archNode nodeDelivery">Delivery</div>
-            </div>
-            <div className="panelStats">
-              <div>
-                <strong>85%+</strong>
-                <span>coverage</span>
-              </div>
-              <div>
-                <strong>50K+</strong>
-                <span>records/day</span>
-              </div>
-              <div>
-                <strong>FedRAMP</strong>
-                <span>grade cloud</span>
-              </div>
-            </div>
-          </div>
+          <CareerChat compact />
         </div>
         <div className="metrics">
           {metrics.map(([value, label]) => (
@@ -173,7 +138,7 @@ export default function Home() {
       <section id="about" className="section twoColumn">
         <div>
           <p className="eyebrow">About</p>
-          <h2>Enterprise rigor, builder energy.</h2>
+          <h2>Practical systems ownership.</h2>
         </div>
         <div className="bodyCopy">
           <p>
@@ -191,14 +156,13 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="work" className="section proofBand">
-        <div className="proofCopy">
+      <section id="work" className="section skillSection">
+        <div className="sectionHead">
           <p className="eyebrow">Technical profile</p>
-          <h2>Backend depth with cloud, data, and observability range.</h2>
+          <h2>Backend, cloud, data, and reliability.</h2>
           <p>
-            The through-line is systems ownership: design the path, ship the
-            service, instrument the failure modes, and leave the team with a
-            platform that is easier to run.
+            A compact view of the stack I use to design, ship, and operate
+            production systems.
           </p>
         </div>
         <div className="skillMatrix">
@@ -218,9 +182,9 @@ export default function Home() {
       <section id="journey" className="section">
         <div className="sectionHead">
           <p className="eyebrow">Career journey</p>
-          <h2>From product foundations to regulated cloud platforms.</h2>
+          <h2>Six roles, one operating pattern: own the system.</h2>
         </div>
-        <div className="timeline">
+        <div className="journeyGrid">
           {roles.map((role) => (
             <article className="role" key={`${role.company}-${role.years}`}>
               <div className="roleMeta">
@@ -231,7 +195,7 @@ export default function Home() {
               <div className="roleBody">
                 <h3>{role.theme}</h3>
                 <ul>
-                  {role.points.map((point) => (
+                  {role.points.slice(0, 2).map((point) => (
                     <li key={point}>{point}</li>
                   ))}
                 </ul>
@@ -240,8 +204,6 @@ export default function Home() {
           ))}
         </div>
       </section>
-
-      <CareerChat />
 
       <section className="section resumeStrip">
         <div>

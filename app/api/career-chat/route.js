@@ -1,5 +1,7 @@
-const MODEL = process.env.OPENROUTER_MODEL || "openai/gpt-oss-120b:free";
-const FALLBACK_MODEL = "openrouter/free";
+const MODEL = process.env.OPENROUTER_MODEL || "openrouter/free";
+const FALLBACK_MODEL = "openai/gpt-oss-120b:free";
+const FETCH_TIMEOUT_MS = 8000;
+const CURL_TIMEOUT_SECONDS = 25;
 
 export const runtime = "nodejs";
 
@@ -84,7 +86,7 @@ function buildOpenRouterRequest(model, messages) {
   return {
     model,
     messages,
-    max_tokens: 650,
+    max_tokens: 420,
     temperature: 0.45
   };
 }
@@ -108,6 +110,9 @@ async function parseOpenRouterResponse(response, payload) {
 
 async function requestOpenRouterWithFetch(model, messages) {
   const requestBody = buildOpenRouterRequest(model, messages);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -116,8 +121,9 @@ async function requestOpenRouterWithFetch(model, messages) {
       "HTTP-Referer": "http://localhost:3000",
       "X-Title": "Namrutha Bogimane Portfolio"
     },
-    body: JSON.stringify(requestBody)
-  });
+    body: JSON.stringify(requestBody),
+    signal: controller.signal
+  }).finally(() => clearTimeout(timeout));
 
   const payload = await response.json().catch(() => ({}));
   return parseOpenRouterResponse(response, payload);
@@ -139,7 +145,14 @@ async function requestOpenRouterWithCurl(model, messages) {
   ].join("\n");
 
   const result = await new Promise((resolve, reject) => {
-    const child = spawn("curl", ["-sS", "--fail-with-body", "--config", "-"], {
+    const child = spawn("curl", [
+      "-sS",
+      "--fail-with-body",
+      "--max-time",
+      String(CURL_TIMEOUT_SECONDS),
+      "--config",
+      "-"
+    ], {
       stdio: ["pipe", "pipe", "pipe"]
     });
     let stdout = "";
@@ -160,7 +173,15 @@ async function requestOpenRouterWithCurl(model, messages) {
     child.stdin.end(curlConfig);
   });
 
-  const payload = JSON.parse(result.stdout || "{}");
+  let payload = {};
+
+  try {
+    payload = JSON.parse(result.stdout || "{}");
+  } catch {
+    const error = new Error(result.stderr || "OpenRouter returned a non-JSON response.");
+    error.status = 502;
+    throw error;
+  }
 
   if (result.code !== 0) {
     const message =
@@ -183,7 +204,7 @@ async function requestOpenRouter(model, messages) {
   try {
     return await requestOpenRouterWithFetch(model, messages);
   } catch (error) {
-    if (error.message !== "fetch failed") {
+    if (error.message !== "fetch failed" && error.name !== "AbortError") {
       throw error;
     }
 
@@ -201,8 +222,9 @@ export async function POST(request) {
 
   const body = await request.json().catch(() => ({}));
   const userMessages = normalizeMessages(body.messages);
+  const latestUserQuestion = [...userMessages].reverse().find((message) => message.role === "user")?.content;
 
-  if (!userMessages.length || userMessages[userMessages.length - 1]?.role !== "user") {
+  if (!latestUserQuestion) {
     return Response.json({ error: "Send a career question to start the chat." }, { status: 400 });
   }
 
@@ -218,7 +240,10 @@ Keep answers concise, specific, and recruiter/hiring-manager friendly. Use bulle
 Career context:
 ${careerContext}`
     },
-    ...userMessages
+    {
+      role: "user",
+      content: latestUserQuestion
+    }
   ];
 
   try {
